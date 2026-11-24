@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: espe-objetos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: espe_admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: objetos_perdidos_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - espe_objetos_pgdata:/var/lib/postgresql/data
+
+volumes:
+  espe_objetos_pgdata:
