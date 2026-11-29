@@ -4,6 +4,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PersonaModule } from './persona/persona.module';
+import { RolModule } from './rol/rol.module';
+import { UsuarioModule } from './usuario/usuario.module';
+import { UsuarioRolModule } from './usuario-rol/usuario-rol.module';
 
 @Module({
   imports: [
@@ -26,6 +29,9 @@ import { PersonaModule } from './persona/persona.module';
       }),
     }),
     PersonaModule,
+    RolModule,
+    UsuarioModule,
+    UsuarioRolModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,4 +1,5 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToOne } from 'typeorm';
+import { Usuario } from '../../usuario/entities/usuario.entity';
 
 @Entity('persona')
 export class Persona {
@@ -25,4 +26,7 @@ export class Persona {
 
   @Column({ type: 'boolean', default: true })
   estado: boolean;
+
+  @OneToOne(() => Usuario, (usuario) => usuario.persona)
+  usuario?: Usuario;
 }
