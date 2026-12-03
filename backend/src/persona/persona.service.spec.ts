@@ -29,9 +29,9 @@ describe('PersonaService', () => {
     usuario: undefined,
   });
 
-  beforeEach(async () => {
+beforeEach(async () => {
     repo = {
-      create: jest.fn((dto: CreatePersonaDto) => ejemplo()),
+      create: jest.fn(() => ejemplo()),
       save: jest.fn((persona: Persona) => Promise.resolve(persona)),
       find: jest.fn(() => Promise.resolve([ejemplo()])),
       findOneBy: jest.fn(),

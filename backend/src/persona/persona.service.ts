@@ -12,12 +12,17 @@ export class PersonaService {
     private readonly personaRepository: Repository<Persona>,
   ) {}
 
-  async create(createPersonaDto: CreatePersonaDto) {
+ async create(createPersonaDto: CreatePersonaDto) {
     try {
       const nuevaPersona = this.personaRepository.create(createPersonaDto);
       return await this.personaRepository.save(nuevaPersona);
-    } catch (error: any) {
-      if (error?.code === '23505') {
+    } catch (error: unknown) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        (error as { code?: string }).code === '23505'
+      ) {
         throw new BadRequestException('Ya existe una persona con esa identificación, ID ESPE o correo');
       }
       throw error;

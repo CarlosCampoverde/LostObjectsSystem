@@ -35,8 +35,8 @@ export class UsuarioService {
       });
       const guardado = await this.usuarioRepository.save(usuario);
       return this.sinPassword(guardado);
-    } catch (error: any) {
-      if (error?.code === '23505') {
+    } catch (error: unknown) {
+      if (this.esErrorDuplicado(error)) {
         throw new BadRequestException('El nombre de usuario ya existe');
       }
       throw error;
@@ -72,8 +72,8 @@ export class UsuarioService {
       }
       const guardado = await this.usuarioRepository.save(usuario);
       return this.sinPassword(guardado);
-    } catch (error: any) {
-      if (error?.code === '23505') {
+    } catch (error: unknown) {
+      if (this.esErrorDuplicado(error)) {
         throw new BadRequestException('El nombre de usuario ya existe');
       }
       throw error;
@@ -88,7 +88,17 @@ export class UsuarioService {
   }
 
   private sinPassword(usuario: Usuario) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password_hash, ...publico } = usuario;
     return publico;
+  }
+
+  private esErrorDuplicado(error: unknown): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: string }).code === '23505'
+    );
   }
 }

@@ -15,8 +15,8 @@ export class RolService {
   async create(dto: CreateRolDto) {
     try {
       return await this.rolRepository.save(this.rolRepository.create(dto));
-    } catch (error: any) {
-      if (error?.code === '23505') {
+    } catch (error: unknown) {
+      if (this.esErrorDuplicado(error)) {
         throw new BadRequestException('Ya existe un rol con ese nombre');
       }
       throw error;
@@ -37,8 +37,8 @@ export class RolService {
     const rol = await this.findOne(id);
     try {
       return await this.rolRepository.save(Object.assign(rol, dto));
-    } catch (error: any) {
-      if (error?.code === '23505') {
+    } catch (error: unknown) {
+      if (this.esErrorDuplicado(error)) {
         throw new BadRequestException('Ya existe un rol con ese nombre');
       }
       throw error;
@@ -49,5 +49,14 @@ export class RolService {
     const rol = await this.findOne(id);
     await this.rolRepository.remove(rol);
     return { mensaje: `Rol ${id} eliminado correctamente` };
+  }
+
+  private esErrorDuplicado(error: unknown): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: string }).code === '23505'
+    );
   }
 }
