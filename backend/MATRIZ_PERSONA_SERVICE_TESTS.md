@@ -12,3 +12,4 @@
 | C08 | `update` | Se intenta actualizar una persona inexistente | `repo.findOneBy` resuelve `null` | Lanza `NotFoundException` y no guarda cambios | Verifica la consulta por ID y que `save` no se haya ejecutado |
 | C09 | `remove` | Se elimina una persona existente | `repo.findOneBy` resuelve la persona y `repo.remove` resuelve esa persona | Retorna el mensaje de eliminación correcta | Verifica la consulta por ID, `remove(persona)` y el mensaje esperado |
 | C10 | `remove` | Se intenta eliminar una persona inexistente | `repo.findOneBy` resuelve `null` | Lanza `NotFoundException` y no elimina | Verifica la consulta por ID y que `remove` no se haya ejecutado |
+| C11 | `create` | El guardado falla por un error distinto a una restricción duplicada | `repo.create` devuelve la persona y `repo.save` rechaza con un error ordinario | Propaga el mismo error | Verifica que la promesa rechace con el mismo error y que se invoquen `create(dto)` y `save(persona)` |

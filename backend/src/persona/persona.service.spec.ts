@@ -49,7 +49,7 @@ describe('PersonaService', () => {
     service = module.get<PersonaService>(PersonaService);
   });
 
-  it('01 crea un guardar persona', async () => {
+  it('C01: crea y guarda una persona', async () => {
     // ARRANGE
     const persona = ejemplo();
     const dto: CreatePersonaDto = {
@@ -71,7 +71,7 @@ describe('PersonaService', () => {
     expect(resultado).toEqual(persona);
   });
 
-  it('02 rechaza una persona duplicada', async () => {
+  it('C02: rechaza una persona duplicada', async () => {
     // ARRANGE
     const persona = ejemplo();
     const dto: CreatePersonaDto = {
@@ -90,7 +90,7 @@ describe('PersonaService', () => {
     expect(repo.save).toHaveBeenCalledWith(persona);
   });
 
-  it('03 obtiene todas las personas', async () => {
+  it('C03: obtiene todas las personas', async () => {
     // ARRANGE
     const personas = [ejemplo()];
     repo.find.mockResolvedValue(personas);
@@ -103,7 +103,7 @@ describe('PersonaService', () => {
     expect(resultado).toEqual(personas);
   });
 
-  it('04 obtiene una lista vacia', async () => {
+  it('C04: obtiene una lista vacia', async () => {
     // ARRANGE
     repo.find.mockResolvedValue([]);
 
@@ -115,7 +115,7 @@ describe('PersonaService', () => {
     expect(resultado).toEqual([]);
   });
 
-  it('05 obtiene una persona existente por id', async () => {
+  it('C05: obtiene una persona existente por ID', async () => {
     // ARRANGE
     const persona = ejemplo();
     repo.findOneBy.mockResolvedValue(persona);
@@ -128,7 +128,7 @@ describe('PersonaService', () => {
     expect(resultado).toEqual(persona);
   });
 
-  it('06 rechaza un id que no existe', async () => {
+  it('C06: rechaza un ID que no existe', async () => {
     // ARRANGE
     const id = ejemplo().id_persona;
     repo.findOneBy.mockResolvedValue(null);
@@ -139,7 +139,7 @@ describe('PersonaService', () => {
     expect(repo.findOneBy).toHaveBeenCalledWith({ id_persona: id });
   });
 
-  it('07 actualiza una persona existente', async () => {
+  it('C07: actualiza una persona existente', async () => {
     // ARRANGE
     const persona = ejemplo();
     const dto: UpdatePersonaDto = { nombres: 'Ana', telefono: '0987654321' };
@@ -156,7 +156,7 @@ describe('PersonaService', () => {
     expect(resultado).toEqual(personaActualizada);
   });
 
-  it('08 rechaza actualizar una persona inexistente', async () => {
+  it('C08: rechaza actualizar una persona inexistente', async () => {
     // ARRANGE
     const id = ejemplo().id_persona;
     const dto: UpdatePersonaDto = { nombres: 'Ana' };
@@ -168,7 +168,7 @@ describe('PersonaService', () => {
     expect(repo.save).not.toHaveBeenCalled();
   });
 
-  it('09 elimina una persona existente', async () => {
+  it('C09: elimina una persona existente', async () => {
     // ARRANGE
     const persona = ejemplo();
     repo.findOneBy.mockResolvedValue(persona);
@@ -185,7 +185,7 @@ describe('PersonaService', () => {
     });
   });
 
-  it('10 rechaza eliminar una persona inexistente', async () => {
+  it('C10: rechaza eliminar una persona inexistente', async () => {
     // ARRANGE
     const id = ejemplo().id_persona;
     repo.findOneBy.mockResolvedValue(null);
@@ -194,5 +194,25 @@ describe('PersonaService', () => {
     await expect(service.remove(id)).rejects.toThrow(NotFoundException);
     expect(repo.findOneBy).toHaveBeenCalledWith({ id_persona: id });
     expect(repo.remove).not.toHaveBeenCalled();
+  });
+
+  it('C11: propaga errores de guardado distintos a un duplicado', async () => {
+    // ARRANGE
+    const persona = ejemplo();
+    const dto: CreatePersonaDto = {
+      nombres: persona.nombres,
+      apellidos: persona.apellidos,
+      identificacion: persona.identificacion,
+      correo: persona.correo,
+      telefono: persona.telefono,
+    };
+    const error = new Error('Error de persistencia');
+    repo.create.mockReturnValue(persona);
+    repo.save.mockRejectedValue(error);
+
+    // ACT & ASSERT
+    await expect(service.create(dto)).rejects.toBe(error);
+    expect(repo.create).toHaveBeenCalledWith(dto);
+    expect(repo.save).toHaveBeenCalledWith(persona);
   });
 });

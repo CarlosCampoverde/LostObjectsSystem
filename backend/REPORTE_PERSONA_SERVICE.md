@@ -1,24 +1,24 @@
 # Reporte de pruebas de PersonaService
 
-Fecha de ejecución: 2026-12-01  
+Fecha de actualización de cobertura: 2026-12-03
 Entorno de pruebas: Node.js 24 mediante `npx --yes node@24`, Jest del backend.
 
 ## 4. Comparación de cobertura
 
-La línea base ejecuta únicamente los casos C01 y C06, que representan los dos casos de la implementación inicial. La cobertura final ejecuta los diez casos C01–C10. En ambas mediciones se instrumentó `src/persona/persona.service.ts`.
+La línea base ejecuta únicamente los casos C01 y C06, que representan los dos casos de la implementación inicial. La cobertura final ejecuta los diez casos requeridos C01–C10 y el caso complementario C11, agregado para cubrir la propagación de errores no relacionados con duplicados. En ambas mediciones se instrumentó `src/persona/persona.service.ts`.
 
-| Métrica | Inicial: C01 y C06 | Final: C01–C10 | Cambio |
+| Métrica | Inicial: C01 y C06 | Final: C01–C11 | Cambio |
 |---|---:|---:|---:|
-| Sentencias | 56% | 96% | +40 puntos porcentuales |
-| Ramas | 50% | 75% | +25 puntos porcentuales |
+| Sentencias | 56% | 100% | +44 puntos porcentuales |
+| Ramas | 50% | 87.5% | +37.5 puntos porcentuales |
 | Funciones | 50% | 100% | +50 puntos porcentuales |
-| Líneas | 52.17% | 95.65% | +43.48 puntos porcentuales |
+| Líneas | 52.17% | 100% | +47.83 puntos porcentuales |
 
 ### Interpretación
 
 - Con solo C01 y C06, la cobertura representa la creación exitosa y el rechazo de una búsqueda por ID inexistente; quedan sin cubrir la mayoría de los caminos del servicio.
-- Los diez casos ejercitan creación y duplicados, búsqueda, actualización, eliminación y sus errores principales. Todas las funciones quedan cubiertas.
-- La línea no cubierta es el relanzamiento de errores no reconocidos en `create` (`throw error`). La cobertura de ramas queda en 75%, por lo que no se han probado todas las rutas condicionales.
+- Los casos C01–C10 ejercitan creación y duplicados, búsqueda, actualización y eliminación, junto con sus principales escenarios fallidos.
+- El caso complementario C11 verifica que `create` vuelva a propagar los errores de guardado que no son duplicados (`throw error`). La cobertura final supera la meta propuesta de 80% de sentencias y ramas.
 - La línea base es una medición de los casos C01 y C06 sobre la versión actual del servicio, no una recuperación de un reporte histórico previo.
 
 ### Evidencia de ejecución
@@ -26,10 +26,10 @@ La línea base ejecuta únicamente los casos C01 y C06, que representan los dos 
 Línea base:
 
 ```powershell
-npx --yes node@24 --experimental-vm-modules .\node_modules\jest\bin\jest.js --runInBand .\src\persona\persona.service.spec.ts --coverage --coverageReporters=text --collectCoverageFrom=src/persona/persona.service.ts --coverageDirectory=coverage/persona-inicial --testNamePattern='01 crea un guardar persona|06 rechaza un id que no existe'
+npx --yes node@24 --experimental-vm-modules .\node_modules\jest\bin\jest.js --runInBand .\src\persona\persona.service.spec.ts --coverage --coverageReporters=text --collectCoverageFrom=src/persona/persona.service.ts --coverageDirectory=coverage/persona-inicial --testNamePattern='C01: crea y guarda una persona|C06: rechaza un ID que no existe'
 ```
 
-Resultado: 2 pruebas aprobadas, 8 omitidas; sentencias 56%, ramas 50%, funciones 50%, líneas 52.17%.
+Resultado: 2 pruebas aprobadas, 9 omitidas; sentencias 56%, ramas 50%, funciones 50%, líneas 52.17%.
 
 Cobertura final:
 
@@ -37,7 +37,7 @@ Cobertura final:
 npx --yes node@24 --experimental-vm-modules .\node_modules\jest\bin\jest.js --runInBand .\src\persona\persona.service.spec.ts --coverage --coverageReporters=text --collectCoverageFrom=src/persona/persona.service.ts --coverageDirectory=coverage/persona-final
 ```
 
-Resultado: 10 pruebas aprobadas; sentencias 96%, ramas 75%, funciones 100%, líneas 95.65%.
+Resultado: 11 pruebas aprobadas; sentencias 100%, ramas 87.5%, funciones 100%, líneas 100%.
 
 ## 5. Detección de regresiones controladas
 
@@ -45,11 +45,11 @@ Se introdujo una mutación temporal a la vez en `persona.service.ts`, se ejecut�
 
 | Mutación temporal | Prueba que detectó la regresión | Evidencia del fallo | Causa |
 |---|---|---|---|
-| `create` retorna la entidad creada sin llamar a `repository.save` | C01, `01 crea un guardar persona` | Jest reportó `repo.save` con 0 llamadas; 1 fallida, 9 omitidas | El servicio deja de persistir la persona, incumpliendo la interacción esperada con el repositorio |
-| `findOne` retorna `null` sin lanzar `NotFoundException` | C06, `06 rechaza un id que no existe` | Jest reportó que la promesa resolvió `null` en vez de rechazarse; 1 fallida, 9 omitidas | El servicio ya no comunica que el ID solicitado no existe |
-| `remove` retorna el mensaje de éxito sin llamar a `repository.remove` | C09, `09 elimina una persona existente` | Jest reportó `repo.remove` con 0 llamadas; 1 fallida, 9 omitidas | La respuesta indica éxito, pero la entidad nunca se elimina |
+| `create` retorna la entidad creada sin llamar a `repository.save` | C01, `C01: crea y guarda una persona` | Jest reportó `repo.save` con 0 llamadas; 1 fallida, 9 omitidas | El servicio deja de persistir la persona, incumpliendo la interacción esperada con el repositorio |
+| `findOne` retorna `null` sin lanzar `NotFoundException` | C06, `C06: rechaza un ID que no existe` | Jest reportó que la promesa resolvió `null` en vez de rechazarse; 1 fallida, 10 omitidas | El servicio ya no comunica que el ID solicitado no existe |
+| `remove` retorna el mensaje de éxito sin llamar a `repository.remove` | C09, `C09: elimina una persona existente` | Jest reportó `repo.remove` con 0 llamadas; 1 fallida, 10 omitidas | La respuesta indica éxito, pero la entidad nunca se elimina |
 
-Después de restaurar las tres líneas originales, se volvió a ejecutar la suite: **1 suite aprobada, 10 pruebas aprobadas, 0 fallidas**. `npx tsc --noEmit` también terminó correctamente.
+Después de restaurar las tres líneas originales, se volvió a ejecutar la suite: **1 suite aprobada, 11 pruebas aprobadas, 0 fallidas**. `npx tsc --noEmit` también terminó correctamente con C11.
 
 ## 6. Registro de uso del asistente de código
 
@@ -72,4 +72,4 @@ Los prompts siguientes corresponden a solicitudes realizadas durante esta sesió
 
 ## 7. Evidencia del commit
 
-El hash y el asunto del commit que contiene este reporte se registran en la respuesta de entrega y se pueden verificar con `git log -1 --oneline`.
+Pendiente: no se ha creado ni enviado un commit. La guía solicita trabajar en la rama `desarrollo`, pero la rama actual del repositorio es `Development`; confirmar la rama antes de versionar y publicar estos cambios.
