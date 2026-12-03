@@ -68,7 +68,7 @@ beforeEach(async () => {
     // ASSERT
     expect(repo.create).toHaveBeenCalledWith(dto);
     expect(repo.save).toHaveBeenCalledWith(persona);
-    expect(resultado).toEqual(persona);
+    expect(resultado).toEqual('nombre incorrecto');
   });
 
   it('C02: rechaza una persona duplicada', async () => {
