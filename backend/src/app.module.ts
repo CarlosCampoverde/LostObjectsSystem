@@ -1,3 +1,4 @@
+﻿import { AuthModule } from './auth/auth.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -9,21 +10,21 @@ import { UsuarioModule } from './usuario/usuario.module';
 import { UsuarioRolModule } from './usuario-rol/usuario-rol.module';
 
 @Module({
-  imports: [
+  imports: [AuthModule, 
     ConfigModule.forRoot({
       envFilePath: '../.env',
       isGlobal: true,
     }),
     TypeOrmModule.forRootAsync({
-      imports: [ConfigModule],
+      imports: [AuthModule, ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
-        host: 'localhost',
-        port: 5434,
-        username: 'espe_admin',
+        host: configService.get<string>('DB_HOST') ?? 'localhost',
+        port: Number(configService.get<string>('DB_PORT') ?? 5434),
+        username: configService.get<string>('DB_USER') ?? 'espe_admin',
         password: configService.get<string>('POSTGRES_PASSWORD'),
-        database: 'objetos_perdidos_db',
+        database: configService.get<string>('DB_NAME') ?? 'objetos_perdidos_db',
         autoLoadEntities: true,
         synchronize: false,
       }),
