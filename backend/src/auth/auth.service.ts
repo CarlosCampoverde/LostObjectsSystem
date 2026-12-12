@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, Logger, Unauthorize
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { compare, hash } from 'bcryptjs';
+import { createHash, randomInt, timingSafeEqual } from 'crypto';
 import { DataSource, Repository } from 'typeorm';
 import { Persona } from '../persona/entities/persona.entity';
 import { Usuario } from './entities/usuario.entity';
@@ -10,7 +11,6 @@ import { VerificacionUsuario } from './entities/verificacion-usuario.entity';
 import { RegistroDto } from './dto/registro.dto';
 import { VerificarDto } from './dto/verificar.dto';
 import { LoginDto } from './dto/login.dto';
-import { CodigoService } from './codigo.service';
 import { MailService } from './mail.service';
 
 @Injectable()
@@ -20,13 +20,26 @@ export class AuthService {
     private readonly db: DataSource,
     @InjectRepository(Usuario) private readonly usuarios: Repository<Usuario>,
     private readonly jwt: JwtService,
-    private readonly codigo: CodigoService,
     private readonly mail: MailService,
   ) {}
 
+  private generarCodigo(): string {
+    return randomInt(0, 1_000_000).toString().padStart(6, '0');
+  }
+
+  private resumenCodigo(codigo: string): string {
+    return createHash('sha256').update(codigo).digest('hex');
+  }
+
+  private codigoCoincide(codigo: string, resumen: string): boolean {
+    const esperado = Buffer.from(this.resumenCodigo(codigo), 'hex');
+    const almacenado = Buffer.from(resumen, 'hex');
+    return almacenado.length === esperado.length && timingSafeEqual(esperado, almacenado);
+  }
+
   private nuevaVerificacion(id_usuario: string, codigo: string): Partial<VerificacionUsuario> {
     return {
-      id_usuario, codigo_hash: this.codigo.resumen(codigo),
+      id_usuario, codigo_hash: this.resumenCodigo(codigo),
       vence_en: new Date(Date.now() + 10 * 60 * 1000), intentos: 0, usado: false,
     };
   }
@@ -42,7 +55,7 @@ export class AuthService {
   }
 
   async registrar(dto: RegistroDto) {
-    const codigo = this.codigo.generar();
+    const codigo = this.generarCodigo();
     let id_usuario: string;
     try {
       id_usuario = await this.db.transaction(async (manager) => {
@@ -95,7 +108,7 @@ export class AuthService {
     if (!usuario || usuario.correo_verificado) {
       return { mensaje: 'Si la cuenta está pendiente, se procesará el reenvío.' };
     }
-    const codigo = this.codigo.generar();
+    const codigo = this.generarCodigo();
     const datos = await this.db.transaction(async (manager) => {
       await manager.update(VerificacionUsuario,
         { id_usuario: usuario.id_usuario, usado: false }, { usado: true });
@@ -120,7 +133,7 @@ export class AuthService {
         .getOne();
       if (!verificacion) return false;
       if (verificacion.intentos >= 5 || verificacion.vence_en.getTime() < Date.now()) return false;
-      if (!this.codigo.coincide(dto.codigo, verificacion.codigo_hash)) {
+      if (!this.codigoCoincide(dto.codigo, verificacion.codigo_hash)) {
         // No lanzar dentro de la transacción: eso desharía el incremento de intentos.
         verificacion.intentos += 1;
         await manager.save(verificacion);
