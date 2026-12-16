@@ -164,7 +164,9 @@ async login(dto: LoginDto) {
 
     const payload = { sub: usuario.id_usuario, username: usuario.username };
     return {
-      access_token: await this.jwt.signAsync(payload),
+      access_token: await this.jwt.signAsync(payload, { expiresIn: '30m' }),
+      token_type: 'Bearer',
+      expires_in: '30m',
     };
   }
 
