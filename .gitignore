@@ -1,0 +1,8 @@
+.env
+node_modules/
+dist/
+lab04-kit/
+
+*.lab04.bak
+
+backend/coverage/
